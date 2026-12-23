@@ -274,16 +274,13 @@ public class ChapterGShearWebCripplingTorsion
     /// <summary>
     /// Area Ac of web and stiffener used with the yield stress in Eq. G7.1-1, for a bearing stiffener at an end support (Eq. G7.1-3)
     /// </summary>
-    /// <remarks>
-    /// The specification gives 10t<sup>2</sup> + As. This method currently computes 18t<sup>2</sup> + As, which overestimates the area.
-    /// </remarks>
     /// <param name="t">Base steel thickness of beam web</param>
     /// <param name="As">Cross-sectional area of bearing stiffener</param>
     /// <param name="output">Optional recorder for the result and its equation reference</param>
     /// <returns>Area Ac</returns>
     public static double EqG7_1__3(double t, double As, Output? output = null)
     {
-        var Ac = 18 * t * t + As;
+        var Ac = 10 * t * t + As;
         output?.AddResult("Ac", Ac, "Eq.G7.1-3");
         return Ac;
     }

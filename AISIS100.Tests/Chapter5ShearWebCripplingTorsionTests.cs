@@ -460,4 +460,37 @@ public class Chapter5ShearWebCripplingTorsionTests
                 SupportConditions.FastenedToSupport, LoadCases.OneFlangeLoadingOrReactionInterior, "ASD"),
             isValid ? Throws.Nothing : Throws.ArgumentException.With.Message.Contains("theta"));
     }
+
+    // Hand calculation, inches: t = 0.1, As = 0.5
+    // Interior support (Eq. G7.1-2): Ac = 18(0.1^2) + 0.5 = 0.68
+    [Test]
+    public void EqG7_1__2_IsCorrect()
+    {
+        var output = new Output();
+
+        var Ac = EqG7_1__2(t: 0.1, As: 0.5, output);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(Ac, Is.EqualTo(0.68).Within(1e-9));
+            Assert.That(output.GetResultValue("Ac"), Is.EqualTo(Ac));
+            Assert.That(output.GetResultEquation("Ac"), Is.EqualTo("Eq.G7.1-2"));
+        });
+    }
+
+    // End support (Eq. G7.1-3): Ac = 10(0.1^2) + 0.5 = 0.60
+    [Test]
+    public void EqG7_1__3_IsCorrect()
+    {
+        var output = new Output();
+
+        var Ac = EqG7_1__3(t: 0.1, As: 0.5, output);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(Ac, Is.EqualTo(0.60).Within(1e-9));
+            Assert.That(output.GetResultValue("Ac"), Is.EqualTo(Ac));
+            Assert.That(output.GetResultEquation("Ac"), Is.EqualTo("Eq.G7.1-3"));
+        });
+    }
 }
