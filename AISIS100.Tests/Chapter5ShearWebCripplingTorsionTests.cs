@@ -148,13 +148,13 @@ public class Chapter5ShearWebCripplingTorsionTests
     }
 
     // Expected values and R/t limits from S100-16 w/S3-22, Table G5-4
-    [TestCase(HatSupportConditions.FastenedToSupport, LoadCases.OneFlangeLoadingOrReactionEnd, 4.0, 0.25, 0.68, 0.04, 2.00, 0.75, 0.65, 5.0)]
-    [TestCase(HatSupportConditions.FastenedToSupport, LoadCases.OneFlangeLoadingOrReactionInterior, 17.0, 0.13, 0.13, 0.04, 1.80, 0.85, 0.70, 10.0)]
-    [TestCase(HatSupportConditions.FastenedToSupport, LoadCases.TwoFlangeLoadingOrReactionEnd, 9.0, 0.10, 0.07, 0.03, 1.75, 0.85, 0.75, 10.0)]
-    [TestCase(HatSupportConditions.FastenedToSupport, LoadCases.TwoFlangeLoadingOrReactionInterior, 10.0, 0.14, 0.22, 0.02, 1.80, 0.85, 0.75, 10.0)]
-    [TestCase(HatSupportConditions.Unfastened, LoadCases.OneFlangeLoadingOrReactionEnd, 4.0, 0.25, 0.68, 0.04, 2.00, 0.75, 0.65, 5.0)]
-    [TestCase(HatSupportConditions.Unfastened, LoadCases.OneFlangeLoadingOrReactionInterior, 17.0, 0.13, 0.13, 0.04, 1.80, 0.85, 0.70, 10.0)]
-    public void TableG5__4_IsCorrect(HatSupportConditions support, LoadCases loadCase,
+    [TestCase(SupportConditions.FastenedToSupport, LoadCases.OneFlangeLoadingOrReactionEnd, 4.0, 0.25, 0.68, 0.04, 2.00, 0.75, 0.65, 5.0)]
+    [TestCase(SupportConditions.FastenedToSupport, LoadCases.OneFlangeLoadingOrReactionInterior, 17.0, 0.13, 0.13, 0.04, 1.80, 0.85, 0.70, 10.0)]
+    [TestCase(SupportConditions.FastenedToSupport, LoadCases.TwoFlangeLoadingOrReactionEnd, 9.0, 0.10, 0.07, 0.03, 1.75, 0.85, 0.75, 10.0)]
+    [TestCase(SupportConditions.FastenedToSupport, LoadCases.TwoFlangeLoadingOrReactionInterior, 10.0, 0.14, 0.22, 0.02, 1.80, 0.85, 0.75, 10.0)]
+    [TestCase(SupportConditions.Unfastened, LoadCases.OneFlangeLoadingOrReactionEnd, 4.0, 0.25, 0.68, 0.04, 2.00, 0.75, 0.65, 5.0)]
+    [TestCase(SupportConditions.Unfastened, LoadCases.OneFlangeLoadingOrReactionInterior, 17.0, 0.13, 0.13, 0.04, 1.80, 0.85, 0.70, 10.0)]
+    public void TableG5__4_IsCorrect(SupportConditions support, LoadCases loadCase,
         double C, double Cr, double Cn, double Ch, double Omegaw, double PhiwLrfd, double PhiwLsd, double RtLimit)
     {
         const double t = 0.054;
@@ -182,7 +182,7 @@ public class Chapter5ShearWebCripplingTorsionTests
     [TestCase(LoadCases.TwoFlangeLoadingOrReactionInterior)]
     public void TableG5__4_UnfastenedTwoFlange_Throws(LoadCases loadCase)
     {
-        Assert.That(() => TableG5__4(HatSupportConditions.Unfastened, loadCase, 0.1875, 0.06),
+        Assert.That(() => TableG5__4(SupportConditions.Unfastened, loadCase, 0.1875, 0.06),
             Throws.ArgumentException.With.Message.Contains("does not cover"));
     }
 
@@ -199,7 +199,7 @@ public class Chapter5ShearWebCripplingTorsionTests
         var output = new Output();
 
         var aPn = AvailableHatWebCripplingStrengthPn(t: 0.06, Fy: 50, R: 0.1875, N: 3, h: 3,
-            HatSupportConditions.FastenedToSupport, loadCase, designMethod, output);
+            SupportConditions.FastenedToSupport, loadCase, designMethod, output);
 
         Assert.Multiple(() =>
         {
@@ -217,7 +217,7 @@ public class Chapter5ShearWebCripplingTorsionTests
     public void AvailableHatWebCripplingStrengthPn_OutsideLimits_Throws(double N, double h, string ratio)
     {
         Assert.That(() => AvailableHatWebCripplingStrengthPn(0.06, 50, 0.1875, N, h,
-                HatSupportConditions.FastenedToSupport, LoadCases.OneFlangeLoadingOrReactionInterior, "ASD"),
+                SupportConditions.FastenedToSupport, LoadCases.OneFlangeLoadingOrReactionInterior, "ASD"),
             Throws.ArgumentException.With.Message.Contains(ratio));
     }
 
@@ -226,7 +226,238 @@ public class Chapter5ShearWebCripplingTorsionTests
     public void AvailableHatWebCripplingStrengthPn_AtLimits_DoesNotThrow(double N, double h)
     {
         Assert.That(() => AvailableHatWebCripplingStrengthPn(0.06, 50, 0.1875, N, h,
-                HatSupportConditions.FastenedToSupport, LoadCases.OneFlangeLoadingOrReactionInterior, "ASD"),
+                SupportConditions.FastenedToSupport, LoadCases.OneFlangeLoadingOrReactionInterior, "ASD"),
             Throws.Nothing);
+    }
+
+    // Expected values and R/t limits from S100-16 w/S3-22, Table G5-1
+    [TestCase(SupportAndFlangeConditions.FastenedToSupport, LoadCases.OneFlangeLoadingOrReactionEnd, 10, 0.14, 0.28, 0.001, 2.00, 0.75, 0.60, 5)]
+    [TestCase(SupportAndFlangeConditions.FastenedToSupport, LoadCases.OneFlangeLoadingOrReactionInterior, 20.5, 0.17, 0.11, 0.001, 1.75, 0.85, 0.75, 5)]
+    [TestCase(SupportAndFlangeConditions.UnfastenedStiffenedOrPartiallyStiffenedFlanges, LoadCases.OneFlangeLoadingOrReactionEnd, 10, 0.14, 0.28, 0.001, 2.00, 0.75, 0.60, 5)]
+    [TestCase(SupportAndFlangeConditions.UnfastenedStiffenedOrPartiallyStiffenedFlanges, LoadCases.OneFlangeLoadingOrReactionInterior, 20.5, 0.17, 0.11, 0.001, 1.75, 0.85, 0.75, 3)]
+    [TestCase(SupportAndFlangeConditions.UnfastenedStiffenedOrPartiallyStiffenedFlanges, LoadCases.TwoFlangeLoadingOrReactionEnd, 15.5, 0.09, 0.08, 0.04, 2.00, 0.75, 0.65, 3)]
+    [TestCase(SupportAndFlangeConditions.UnfastenedStiffenedOrPartiallyStiffenedFlanges, LoadCases.TwoFlangeLoadingOrReactionInterior, 36, 0.14, 0.08, 0.04, 2.00, 0.75, 0.65, 3)]
+    [TestCase(SupportAndFlangeConditions.UnfastenedUnstiffenedFlanges, LoadCases.OneFlangeLoadingOrReactionEnd, 10, 0.14, 0.28, 0.001, 2.00, 0.75, 0.60, 5)]
+    [TestCase(SupportAndFlangeConditions.UnfastenedUnstiffenedFlanges, LoadCases.OneFlangeLoadingOrReactionInterior, 20.5, 0.17, 0.11, 0.001, 1.75, 0.85, 0.75, 3)]
+    public void TableG5__1_IsCorrect(SupportAndFlangeConditions support, LoadCases loadCase,
+        double C, double Cr, double Cn, double Ch, double Omegaw, double PhiwLrfd, double PhiwLsd, double RtLimit)
+    {
+        const double t = 0.054;
+        var output = new Output();
+
+        var actual = TableG5__1(support, loadCase, RtLimit * t, t, output);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(actual, Is.EqualTo((C, Cr, Cn, Ch, Omegaw, PhiwLrfd, PhiwLsd)));
+            Assert.That(output.GetResultValue("C"), Is.EqualTo(C));
+            Assert.That(output.GetResultEquation("C"), Is.EqualTo("TABLE G5-1"));
+            Assert.That(() => TableG5__1(support, loadCase, 1.001 * RtLimit * t, t),
+                Throws.ArgumentException.With.Message.Contains("R/t"));
+        });
+    }
+
+    [TestCase(SupportAndFlangeConditions.FastenedToSupport, LoadCases.TwoFlangeLoadingOrReactionEnd)]
+    [TestCase(SupportAndFlangeConditions.FastenedToSupport, LoadCases.TwoFlangeLoadingOrReactionInterior)]
+    [TestCase(SupportAndFlangeConditions.UnfastenedUnstiffenedFlanges, LoadCases.TwoFlangeLoadingOrReactionEnd)]
+    [TestCase(SupportAndFlangeConditions.UnfastenedUnstiffenedFlanges, LoadCases.TwoFlangeLoadingOrReactionInterior)]
+    public void TableG5__1_LoadCaseNotCovered_Throws(SupportAndFlangeConditions support, LoadCases loadCase)
+    {
+        Assert.That(() => TableG5__1(support, loadCase, 0.054, 0.054),
+            Throws.ArgumentException.With.Message.Contains("does not cover"));
+    }
+
+    // Hand calculation, kips and inches: t = 0.06, Fy = 50, theta = 90, R = 0.1875, N = 3, h = 3
+    // Pn = 20.5(0.06^2)(50) x 0.69948 x 1.77782 x 0.99293 = 4.5562
+    [TestCase("ASD", 2.6036, "Eq.B3.2.1-2")]
+    [TestCase("LRFD", 3.8728, "Eq.B3.2.2-2")]
+    [TestCase("LSD", 3.4172, "Eq.B3.2.3-2")]
+    public void AvailableBuiltUpSectionWebCripplingStrengthPn_IsCorrect(string designMethod, double expectedAPn, string expectedEquation)
+    {
+        var output = new Output();
+
+        var aPn = AvailableBuiltUpSectionWebCripplingStrengthPn(t: 0.06, Fy: 50, R: 0.1875, N: 3, h: 3,
+            SupportAndFlangeConditions.FastenedToSupport, LoadCases.OneFlangeLoadingOrReactionInterior, designMethod, output);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(aPn, Is.EqualTo(expectedAPn).Within(0.01).Percent);
+            Assert.That(output.GetResultValue("Pn"), Is.EqualTo(4.5562).Within(0.01).Percent);
+            Assert.That(output.GetResultEquation("Pn"), Is.EqualTo("Eq.G5-1"));
+            Assert.That(output.GetResultValue("aRn"), Is.EqualTo(aPn));
+            Assert.That(output.GetResultEquation("aRn"), Is.EqualTo(expectedEquation));
+        });
+    }
+
+    [TestCase(3, 12.06, "h/t")]
+    [TestCase(12.66, 12, "N/t")]
+    [TestCase(3.03, 3, "N/h")]
+    public void AvailableBuiltUpSectionWebCripplingStrengthPn_OutsideLimits_Throws(double N, double h, string ratio)
+    {
+        Assert.That(() => AvailableBuiltUpSectionWebCripplingStrengthPn(0.06, 50, 0.1875, N, h,
+                SupportAndFlangeConditions.FastenedToSupport, LoadCases.OneFlangeLoadingOrReactionInterior, "ASD"),
+            Throws.ArgumentException.With.Message.Contains(ratio));
+    }
+
+    [TestCase(12, 12)]
+    [TestCase(3, 3)]
+    public void AvailableBuiltUpSectionWebCripplingStrengthPn_AtLimits_DoesNotThrow(double N, double h)
+    {
+        Assert.That(() => AvailableBuiltUpSectionWebCripplingStrengthPn(0.06, 50, 0.1875, N, h,
+                SupportAndFlangeConditions.FastenedToSupport, LoadCases.OneFlangeLoadingOrReactionInterior, "ASD"),
+            Throws.Nothing);
+    }
+
+    // Expected values and R/t limits from S100-16 w/S3-22, Table G5-3
+    [TestCase(SupportAndFlangeConditions.FastenedToSupport, LoadCases.OneFlangeLoadingOrReactionEnd, 4, 0.14, 0.35, 0.02, 1.75, 0.85, 0.75, 9)]
+    [TestCase(SupportAndFlangeConditions.FastenedToSupport, LoadCases.OneFlangeLoadingOrReactionInterior, 13, 0.23, 0.14, 0.01, 1.65, 0.90, 0.80, 5.5)]
+    [TestCase(SupportAndFlangeConditions.FastenedToSupport, LoadCases.TwoFlangeLoadingOrReactionEnd, 9, 0.05, 0.16, 0.052, 1.75, 0.85, 0.75, 12)]
+    [TestCase(SupportAndFlangeConditions.FastenedToSupport, LoadCases.TwoFlangeLoadingOrReactionInterior, 24, 0.07, 0.07, 0.04, 1.85, 0.80, 0.70, 12)]
+    [TestCase(SupportAndFlangeConditions.UnfastenedStiffenedOrPartiallyStiffenedFlanges, LoadCases.OneFlangeLoadingOrReactionEnd, 5, 0.09, 0.02, 0.001, 1.80, 0.85, 0.75, 5)]
+    [TestCase(SupportAndFlangeConditions.UnfastenedStiffenedOrPartiallyStiffenedFlanges, LoadCases.OneFlangeLoadingOrReactionInterior, 13, 0.23, 0.14, 0.01, 1.65, 0.90, 0.80, 5)]
+    [TestCase(SupportAndFlangeConditions.UnfastenedStiffenedOrPartiallyStiffenedFlanges, LoadCases.TwoFlangeLoadingOrReactionEnd, 13, 0.32, 0.05, 0.04, 1.65, 0.90, 0.80, 3)]
+    [TestCase(SupportAndFlangeConditions.UnfastenedStiffenedOrPartiallyStiffenedFlanges, LoadCases.TwoFlangeLoadingOrReactionInterior, 24, 0.52, 0.15, 0.001, 1.90, 0.80, 0.65, 3)]
+    [TestCase(SupportAndFlangeConditions.UnfastenedUnstiffenedFlanges, LoadCases.OneFlangeLoadingOrReactionEnd, 4, 0.40, 0.60, 0.03, 1.80, 0.85, 0.70, 2)]
+    [TestCase(SupportAndFlangeConditions.UnfastenedUnstiffenedFlanges, LoadCases.OneFlangeLoadingOrReactionInterior, 13, 0.32, 0.10, 0.01, 1.80, 0.85, 0.70, 1)]
+    [TestCase(SupportAndFlangeConditions.UnfastenedUnstiffenedFlanges, LoadCases.TwoFlangeLoadingOrReactionEnd, 2, 0.11, 0.37, 0.01, 2.00, 0.75, 0.65, 1)]
+    [TestCase(SupportAndFlangeConditions.UnfastenedUnstiffenedFlanges, LoadCases.TwoFlangeLoadingOrReactionInterior, 13, 0.47, 0.25, 0.04, 1.90, 0.80, 0.65, 1)]
+    public void TableG5__3_IsCorrect(SupportAndFlangeConditions support, LoadCases loadCase,
+        double C, double Cr, double Cn, double Ch, double Omegaw, double PhiwLrfd, double PhiwLsd, double RtLimit)
+    {
+        const double t = 0.054;
+        var output = new Output();
+
+        var actual = TableG5__3(support, loadCase, RtLimit * t, t, output);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(actual, Is.EqualTo((C, Cr, Cn, Ch, Omegaw, PhiwLrfd, PhiwLsd)));
+            Assert.That(output.GetResultValue("C"), Is.EqualTo(C));
+            Assert.That(output.GetResultEquation("C"), Is.EqualTo("TABLE G5-3"));
+            Assert.That(() => TableG5__3(support, loadCase, 1.001 * RtLimit * t, t),
+                Throws.ArgumentException.With.Message.Contains("R/t"));
+        });
+    }
+
+    // Hand calculation, kips and inches: t = 0.06, Fy = 50, theta = 90, R = 0.1875, N = 3, h = 3
+    // Pn = 9(0.06^2)(50) x 0.91161 x 2.13137 x 0.63230 = 1.9903
+    [TestCase("ASD", 1.1373, "Eq.B3.2.1-2")]
+    [TestCase("LRFD", 1.6917, "Eq.B3.2.2-2")]
+    [TestCase("LSD", 1.4927, "Eq.B3.2.3-2")]
+    public void AvailableZSectionWebCripplingStrengthPn_IsCorrect(string designMethod, double expectedAPn, string expectedEquation)
+    {
+        var output = new Output();
+
+        var aPn = AvailableZSectionWebCripplingStrengthPn(t: 0.06, Fy: 50, R: 0.1875, N: 3, h: 3,
+            SupportAndFlangeConditions.FastenedToSupport, LoadCases.TwoFlangeLoadingOrReactionEnd, designMethod, output);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(aPn, Is.EqualTo(expectedAPn).Within(0.01).Percent);
+            Assert.That(output.GetResultValue("Pn"), Is.EqualTo(1.9903).Within(0.01).Percent);
+            Assert.That(output.GetResultEquation("Pn"), Is.EqualTo("Eq.G5-1"));
+            Assert.That(output.GetResultValue("aRn"), Is.EqualTo(aPn));
+            Assert.That(output.GetResultEquation("aRn"), Is.EqualTo(expectedEquation));
+        });
+    }
+
+    [TestCase(3, 12.06, "h/t")]
+    [TestCase(12.66, 12, "N/t")]
+    [TestCase(6.06, 3, "N/h")]
+    public void AvailableZSectionWebCripplingStrengthPn_OutsideLimits_Throws(double N, double h, string ratio)
+    {
+        Assert.That(() => AvailableZSectionWebCripplingStrengthPn(0.06, 50, 0.1875, N, h,
+                SupportAndFlangeConditions.FastenedToSupport, LoadCases.TwoFlangeLoadingOrReactionEnd, "ASD"),
+            Throws.ArgumentException.With.Message.Contains(ratio));
+    }
+
+    [TestCase(12, 12)]
+    [TestCase(12.6, 12)]
+    [TestCase(6, 3)]
+    public void AvailableZSectionWebCripplingStrengthPn_AtLimits_DoesNotThrow(double N, double h)
+    {
+        Assert.That(() => AvailableZSectionWebCripplingStrengthPn(0.06, 50, 0.1875, N, h,
+                SupportAndFlangeConditions.FastenedToSupport, LoadCases.TwoFlangeLoadingOrReactionEnd, "ASD"),
+            Throws.Nothing);
+    }
+
+    // Expected values and R/t limits from S100-16 w/S3-22, Table G5-5
+    [TestCase(SupportConditions.FastenedToSupport, LoadCases.OneFlangeLoadingOrReactionEnd, 4, 0.04, 0.25, 0.025, 1.70, 0.90, 0.80, 20)]
+    [TestCase(SupportConditions.FastenedToSupport, LoadCases.OneFlangeLoadingOrReactionInterior, 8, 0.10, 0.17, 0.004, 1.75, 0.85, 0.75, 20)]
+    [TestCase(SupportConditions.FastenedToSupport, LoadCases.TwoFlangeLoadingOrReactionEnd, 9, 0.12, 0.14, 0.040, 1.80, 0.85, 0.70, 10)]
+    [TestCase(SupportConditions.FastenedToSupport, LoadCases.TwoFlangeLoadingOrReactionInterior, 10, 0.11, 0.21, 0.020, 1.75, 0.85, 0.75, 10)]
+    [TestCase(SupportConditions.Unfastened, LoadCases.OneFlangeLoadingOrReactionEnd, 3, 0.04, 0.29, 0.028, 2.45, 0.60, 0.50, 20)]
+    [TestCase(SupportConditions.Unfastened, LoadCases.OneFlangeLoadingOrReactionInterior, 8, 0.10, 0.17, 0.004, 1.75, 0.85, 0.75, 20)]
+    [TestCase(SupportConditions.Unfastened, LoadCases.TwoFlangeLoadingOrReactionEnd, 6, 0.16, 0.15, 0.050, 1.65, 0.90, 0.80, 5)]
+    [TestCase(SupportConditions.Unfastened, LoadCases.TwoFlangeLoadingOrReactionInterior, 17, 0.10, 0.10, 0.046, 1.65, 0.90, 0.80, 5)]
+    public void TableG5__5_IsCorrect(SupportConditions support, LoadCases loadCase,
+        double C, double Cr, double Cn, double Ch, double Omegaw, double PhiwLrfd, double PhiwLsd, double RtLimit)
+    {
+        const double t = 0.054;
+        var output = new Output();
+
+        var actual = TableG5__5(support, loadCase, RtLimit * t, t, output);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(actual, Is.EqualTo((C, Cr, Cn, Ch, Omegaw, PhiwLrfd, PhiwLsd)));
+            Assert.That(output.GetResultValue("C"), Is.EqualTo(C));
+            Assert.That(output.GetResultEquation("C"), Is.EqualTo("TABLE G5-5"));
+            Assert.That(() => TableG5__5(support, loadCase, 1.001 * RtLimit * t, t),
+                Throws.ArgumentException.With.Message.Contains("R/t"));
+        });
+    }
+
+    // Hand calculation, kips and inches: t = 0.06, Fy = 50, theta = 60, R = 0.1875, N = 3, h = 3
+    // Pn = 8(0.06^2)(50) x 0.86603 x 0.82322 x 2.20208 x 0.97172 = 2.1968
+    [TestCase("ASD", 1.2553, "Eq.B3.2.1-2")]
+    [TestCase("LRFD", 1.8672, "Eq.B3.2.2-2")]
+    [TestCase("LSD", 1.6476, "Eq.B3.2.3-2")]
+    public void AvailableMultiWebDeckWebCripplingStrengthPn_IsCorrect(string designMethod, double expectedAPn, string expectedEquation)
+    {
+        var output = new Output();
+
+        var aPn = AvailableMultiWebDeckWebCripplingStrengthPn(t: 0.06, Fy: 50, theta: 60, R: 0.1875, N: 3, h: 3,
+            SupportConditions.FastenedToSupport, LoadCases.OneFlangeLoadingOrReactionInterior, designMethod, output);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(aPn, Is.EqualTo(expectedAPn).Within(0.01).Percent);
+            Assert.That(output.GetResultValue("Pn"), Is.EqualTo(2.1968).Within(0.01).Percent);
+            Assert.That(output.GetResultEquation("Pn"), Is.EqualTo("Eq.G5-1"));
+            Assert.That(output.GetResultValue("aRn"), Is.EqualTo(aPn));
+            Assert.That(output.GetResultEquation("aRn"), Is.EqualTo(expectedEquation));
+        });
+    }
+
+    [TestCase(3, 12.06, "h/t")]
+    [TestCase(12.66, 12, "N/t")]
+    [TestCase(9.09, 3, "N/h")]
+    public void AvailableMultiWebDeckWebCripplingStrengthPn_OutsideLimits_Throws(double N, double h, string ratio)
+    {
+        Assert.That(() => AvailableMultiWebDeckWebCripplingStrengthPn(0.06, 50, 90, 0.1875, N, h,
+                SupportConditions.FastenedToSupport, LoadCases.OneFlangeLoadingOrReactionInterior, "ASD"),
+            Throws.ArgumentException.With.Message.Contains(ratio));
+    }
+
+    [TestCase(12, 12)]
+    [TestCase(12.6, 12)]
+    [TestCase(9, 3)]
+    public void AvailableMultiWebDeckWebCripplingStrengthPn_AtLimits_DoesNotThrow(double N, double h)
+    {
+        Assert.That(() => AvailableMultiWebDeckWebCripplingStrengthPn(0.06, 50, 90, 0.1875, N, h,
+                SupportConditions.FastenedToSupport, LoadCases.OneFlangeLoadingOrReactionInterior, "ASD"),
+            Throws.Nothing);
+    }
+
+    [TestCase(44.9, false)]
+    [TestCase(45.0, true)]
+    [TestCase(90.0, true)]
+    [TestCase(90.1, false)]
+    public void AvailableMultiWebDeckWebCripplingStrengthPn_ChecksTheta(double theta, bool isValid)
+    {
+        Assert.That(() => AvailableMultiWebDeckWebCripplingStrengthPn(0.06, 50, theta, 0.1875, 3, 3,
+                SupportConditions.FastenedToSupport, LoadCases.OneFlangeLoadingOrReactionInterior, "ASD"),
+            isValid ? Throws.Nothing : Throws.ArgumentException.With.Message.Contains("theta"));
     }
 }

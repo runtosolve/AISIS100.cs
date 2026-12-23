@@ -177,6 +177,25 @@ public class ChapterGShearWebCripplingTorsion
         return b2;
     }
 
+    /// <summary>
+    /// Web crippling coefficients, safety factor and resistance factors for built-up sections (I-beams made from two channels back-to-back), per web (Table G5-1)
+    /// </summary>
+    /// <param name="supportAndFlangeConditions">Support fastening and flange stiffening</param>
+    /// <param name="loadCases">Load case. Table G5-1 covers two-flange loading only for unfastened sections with stiffened or partially stiffened flanges.</param>
+    /// <param name="R">Inside bend radius</param>
+    /// <param name="t">Web thickness</param>
+    /// <param name="output">Optional recorder for the table values</param>
+    /// <exception cref="ArgumentException">The table does not cover the selected conditions, or R/t exceeds its limit</exception>
+    public static (double C, double Cr, double Cn, double Ch, double Omegaw, double PhiwLrfd, double PhiwLsd) TableG5__1(
+        SupportAndFlangeConditions supportAndFlangeConditions,
+        LoadCases loadCases,
+        double R,
+        double t,
+        Output? output = null)
+    {
+        return WebCrippling.LookUp(WebCripplingTables.TableG5__1, "TABLE G5-1", supportAndFlangeConditions, loadCases, R, t, output);
+    }
+
     public static (double C, double Cr, double Cn, double Ch, double Omegaw, double PhiwLrfd, double PhiwLsd) TableG5__2(
         SupportAndFlangeConditions supportAndFlangeConditions,
         LoadCases loadCases,
@@ -200,33 +219,85 @@ public class ChapterGShearWebCripplingTorsion
         return row.ToTuple();
     }
 
-
     /// <summary>
-    /// Web crippling coefficients, safety factor and resistance factors for single hat sections, per web (Table G5-4)
+    /// Web crippling coefficients, safety factor and resistance factors for single web Z-sections, per web (Table G5-3)
     /// </summary>
-    /// <param name="hatSupportConditions">Whether the hat section is fastened to the support</param>
-    /// <param name="loadCases">Load case. The table does not cover two-flange loading of unfastened hat sections.</param>
+    /// <param name="supportAndFlangeConditions">Support fastening and flange stiffening</param>
+    /// <param name="loadCases">Load case</param>
     /// <param name="R">Inside bend radius</param>
     /// <param name="t">Web thickness</param>
     /// <param name="output">Optional recorder for the table values</param>
     /// <exception cref="ArgumentException">The table does not cover the selected conditions, or R/t exceeds its limit</exception>
-    public static (double C, double Cr, double Cn, double Ch, double Omegaw, double PhiwLrfd, double PhiwLsd) TableG5__4(
-        HatSupportConditions hatSupportConditions,
+    public static (double C, double Cr, double Cn, double Ch, double Omegaw, double PhiwLrfd, double PhiwLsd) TableG5__3(
+        SupportAndFlangeConditions supportAndFlangeConditions,
         LoadCases loadCases,
         double R,
         double t,
         Output? output = null)
     {
-        if (!WebCripplingTables.TableG5__4.TryGetValue((hatSupportConditions, loadCases), out var row))
-        {
-            throw new ArgumentException($"Table G5-4 does not cover {hatSupportConditions} with {loadCases}.");
-        }
+        return WebCrippling.LookUp(WebCripplingTables.TableG5__3, "TABLE G5-3", supportAndFlangeConditions, loadCases, R, t, output);
+    }
 
-        WebCrippling.CheckLimit("TABLE G5-4", "R/t", R / t, row.RtRatio);
+    /// <summary>
+    /// Web crippling coefficients, safety factor and resistance factors for single hat sections, per web (Table G5-4)
+    /// </summary>
+    /// <param name="supportConditions">Support fastening</param>
+    /// <param name="loadCases">Load case. Table G5-4 does not cover two-flange loading of unfastened hat sections.</param>
+    /// <param name="R">Inside bend radius</param>
+    /// <param name="t">Web thickness</param>
+    /// <param name="output">Optional recorder for the table values</param>
+    /// <exception cref="ArgumentException">The table does not cover the selected conditions, or R/t exceeds its limit</exception>
+    public static (double C, double Cr, double Cn, double Ch, double Omegaw, double PhiwLrfd, double PhiwLsd) TableG5__4(
+        SupportConditions supportConditions,
+        LoadCases loadCases,
+        double R,
+        double t,
+        Output? output = null)
+    {
+        return WebCrippling.LookUp(WebCripplingTables.TableG5__4, "TABLE G5-4", supportConditions, loadCases, R, t, output);
+    }
 
-        row.AddToOutput("TABLE G5-4", output);
+    /// <summary>
+    /// Web crippling coefficients, safety factor and resistance factors for multi-web deck sections, per web (Table G5-5)
+    /// </summary>
+    /// <param name="supportConditions">Support fastening</param>
+    /// <param name="loadCases">Load case</param>
+    /// <param name="R">Inside bend radius</param>
+    /// <param name="t">Web thickness</param>
+    /// <param name="output">Optional recorder for the table values</param>
+    /// <exception cref="ArgumentException">The table does not cover the selected conditions, or R/t exceeds its limit</exception>
+    public static (double C, double Cr, double Cn, double Ch, double Omegaw, double PhiwLrfd, double PhiwLsd) TableG5__5(
+        SupportConditions supportConditions,
+        LoadCases loadCases,
+        double R,
+        double t,
+        Output? output = null)
+    {
+        return WebCrippling.LookUp(WebCripplingTables.TableG5__5, "TABLE G5-5", supportConditions, loadCases, R, t, output);
+    }
 
-        return row.ToTuple();
+    /// <summary>
+    /// Deprecated. Covers single web channels and C-sections only, despite its general name.
+    /// </summary>
+    /// <remarks>
+    /// Use <see cref="AvailableCSectionWebCripplingStrengthPn"/>, which takes the same arguments and gives the same result,
+    /// or the method named for the section type in question.
+    /// </remarks>
+    [Obsolete("Covers channels and C-sections only. Use AvailableCSectionWebCripplingStrengthPn (same arguments and result), or the method named for your section type.")]
+    public static double AvailableWebCripplingStrengthPn(
+        double t,
+        double Fy,
+        double theta,
+        double R,
+        double N,
+        double h,
+        SupportAndFlangeConditions supportAndFlangeConditions,
+        LoadCases loadCases,
+        string designMethod,
+        Output? output = null)
+    {
+        return AvailableCSectionWebCripplingStrengthPn(
+            t, Fy, theta, R, N, h, supportAndFlangeConditions, loadCases, designMethod, output);
     }
 
     /// <summary>
@@ -265,17 +336,26 @@ public class ChapterGShearWebCripplingTorsion
     }
 
     /// <summary>
-    /// Deprecated. Covers single web channels and C-sections only, despite its general name.
+    /// Available web crippling strength of a built-up section (I-beam made from two channels back-to-back), per web (Eq. G5-1 with Table G5-1)
     /// </summary>
     /// <remarks>
-    /// Use <see cref="AvailableCSectionWebCripplingStrengthPn"/>, which takes the same arguments and gives the same result,
-    /// or <see cref="AvailableHatWebCripplingStrengthPn"/> for single hat sections.
+    /// The result is for one web: multiply by the number of webs at the cross-section for the total strength.
+    /// Webs are taken as perpendicular to the bearing surface (theta = 90 degrees), as Table G5-1 requires.
+    /// The minimum bearing length of 3/4 in. (19 mm) depends on units and is not checked here.
     /// </remarks>
-    [Obsolete("Covers channels and C-sections only. Use AvailableCSectionWebCripplingStrengthPn (same arguments and result), or AvailableHatWebCripplingStrengthPn for hat sections.")]
-    public static double AvailableWebCripplingStrengthPn(
+    /// <param name="t">Web thickness</param>
+    /// <param name="Fy">Design yield stress</param>
+    /// <param name="R">Inside bend radius</param>
+    /// <param name="N">Bearing length, 3/4 in. (19 mm) minimum</param>
+    /// <param name="h">Flat dimension of web measured in plane of web</param>
+    /// <param name="supportAndFlangeConditions">Support fastening and flange stiffening</param>
+    /// <param name="loadCases">Load case. Table G5-1 covers two-flange loading only for unfastened sections with stiffened or partially stiffened flanges.</param>
+    /// <param name="designMethod">"ASD", "LRFD" or "LSD"</param>
+    /// <param name="output">Optional recorder for the intermediate values</param>
+    /// <exception cref="ArgumentException">The section or load case is outside the limits of Table G5-1</exception>
+    public static double AvailableBuiltUpSectionWebCripplingStrengthPn(
         double t,
         double Fy,
-        double theta,
         double R,
         double N,
         double h,
@@ -284,8 +364,49 @@ public class ChapterGShearWebCripplingTorsion
         string designMethod,
         Output? output = null)
     {
-        return AvailableCSectionWebCripplingStrengthPn(
-            t, Fy, theta, R, N, h, supportAndFlangeConditions, loadCases, designMethod, output);
+        WebCrippling.CheckSectionLimits("TABLE G5-1", t, N, h, maxNt: 210.0, maxNh: 1.0);
+
+        var parameters = TableG5__1(supportAndFlangeConditions, loadCases, R, t, output);
+
+        return WebCrippling.AvailableStrength(parameters, t, Fy, 90.0, R, N, h, designMethod, output);
+    }
+
+    /// <summary>
+    /// Available web crippling strength of a single web Z-section, per web (Eq. G5-1 with Table G5-3)
+    /// </summary>
+    /// <remarks>
+    /// The result is for one web: multiply by the number of webs at the cross-section for the total strength.
+    /// For interior two-flange loading, the bearing edge must be at least 2.5h from the end of the member when flanges are
+    /// fastened to the support, or 1.5h when unfastened. This is not checked here.
+    /// Webs are taken as perpendicular to the bearing surface (theta = 90 degrees), as Table G5-3 requires.
+    /// The minimum bearing length of 3/4 in. (19 mm) depends on units and is not checked here.
+    /// </remarks>
+    /// <param name="t">Web thickness</param>
+    /// <param name="Fy">Design yield stress</param>
+    /// <param name="R">Inside bend radius</param>
+    /// <param name="N">Bearing length, 3/4 in. (19 mm) minimum</param>
+    /// <param name="h">Flat dimension of web measured in plane of web</param>
+    /// <param name="supportAndFlangeConditions">Support fastening and flange stiffening</param>
+    /// <param name="loadCases">Load case</param>
+    /// <param name="designMethod">"ASD", "LRFD" or "LSD"</param>
+    /// <param name="output">Optional recorder for the intermediate values</param>
+    /// <exception cref="ArgumentException">The section or load case is outside the limits of Table G5-3</exception>
+    public static double AvailableZSectionWebCripplingStrengthPn(
+        double t,
+        double Fy,
+        double R,
+        double N,
+        double h,
+        SupportAndFlangeConditions supportAndFlangeConditions,
+        LoadCases loadCases,
+        string designMethod,
+        Output? output = null)
+    {
+        WebCrippling.CheckSectionLimits("TABLE G5-3", t, N, h, maxNt: 210.0, maxNh: 2.0);
+
+        var parameters = TableG5__3(supportAndFlangeConditions, loadCases, R, t, output);
+
+        return WebCrippling.AvailableStrength(parameters, t, Fy, 90.0, R, N, h, designMethod, output);
     }
 
     /// <summary>
@@ -301,7 +422,7 @@ public class ChapterGShearWebCripplingTorsion
     /// <param name="R">Inside bend radius</param>
     /// <param name="N">Bearing length, 3/4 in. (19 mm) minimum</param>
     /// <param name="h">Flat dimension of web measured in plane of web</param>
-    /// <param name="hatSupportConditions">Whether the hat section is fastened to the support</param>
+    /// <param name="supportConditions">Support fastening</param>
     /// <param name="loadCases">Load case. Table G5-4 does not cover two-flange loading of unfastened hat sections.</param>
     /// <param name="designMethod">"ASD", "LRFD" or "LSD"</param>
     /// <param name="output">Optional recorder for the intermediate values</param>
@@ -312,18 +433,59 @@ public class ChapterGShearWebCripplingTorsion
         double R,
         double N,
         double h,
-        HatSupportConditions hatSupportConditions,
+        SupportConditions supportConditions,
         LoadCases loadCases,
         string designMethod,
         Output? output = null)
     {
-        WebCrippling.CheckLimit("TABLE G5-4", "h/t", h / t, 200.0);
-        WebCrippling.CheckLimit("TABLE G5-4", "N/t", N / t, 200.0);
-        WebCrippling.CheckLimit("TABLE G5-4", "N/h", N / h, 2.0);
+        WebCrippling.CheckSectionLimits("TABLE G5-4", t, N, h, maxNt: 200.0, maxNh: 2.0);
 
-        var parameters = TableG5__4(hatSupportConditions, loadCases, R, t, output);
+        var parameters = TableG5__4(supportConditions, loadCases, R, t, output);
 
         return WebCrippling.AvailableStrength(parameters, t, Fy, 90.0, R, N, h, designMethod, output);
+    }
+
+    /// <summary>
+    /// Available web crippling strength of a multi-web deck section, per web (Eq. G5-1 with Table G5-5)
+    /// </summary>
+    /// <remarks>
+    /// The result is for one web: multiply by the number of webs at the cross-section for the total strength.
+    /// Deck sections with support fasteners spaced more than 18 in. (460 mm) apart are considered unfastened.
+    /// The minimum bearing length of 3/4 in. (19 mm) depends on units and is not checked here.
+    /// </remarks>
+    /// <param name="t">Web thickness</param>
+    /// <param name="Fy">Design yield stress</param>
+    /// <param name="theta">Angle between plane of web and plane of bearing surface, 45 to 90 degrees</param>
+    /// <param name="R">Inside bend radius</param>
+    /// <param name="N">Bearing length, 3/4 in. (19 mm) minimum</param>
+    /// <param name="h">Flat dimension of web measured in plane of web</param>
+    /// <param name="supportConditions">Support fastening</param>
+    /// <param name="loadCases">Load case</param>
+    /// <param name="designMethod">"ASD", "LRFD" or "LSD"</param>
+    /// <param name="output">Optional recorder for the intermediate values</param>
+    /// <exception cref="ArgumentException">The section or load case is outside the limits of Table G5-5</exception>
+    public static double AvailableMultiWebDeckWebCripplingStrengthPn(
+        double t,
+        double Fy,
+        double theta,
+        double R,
+        double N,
+        double h,
+        SupportConditions supportConditions,
+        LoadCases loadCases,
+        string designMethod,
+        Output? output = null)
+    {
+        WebCrippling.CheckSectionLimits("TABLE G5-5", t, N, h, maxNt: 210.0, maxNh: 3.0);
+
+        if (!(theta >= 45.0 && theta <= 90.0))
+        {
+            throw new ArgumentException($"theta of {theta} degrees is outside the range of 45 to 90 degrees for TABLE G5-5.");
+        }
+
+        var parameters = TableG5__5(supportConditions, loadCases, R, t, output);
+
+        return WebCrippling.AvailableStrength(parameters, t, Fy, theta, R, N, h, designMethod, output);
     }
 
     public enum SupportAndFlangeConditions
@@ -333,7 +495,7 @@ public class ChapterGShearWebCripplingTorsion
         UnfastenedUnstiffenedFlanges,
     }
 
-    public enum HatSupportConditions
+    public enum SupportConditions
     {
         FastenedToSupport,
         Unfastened,
