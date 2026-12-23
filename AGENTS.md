@@ -28,6 +28,8 @@ Both folders are gitignored:
 
 Do not add a `Co-Authored-By: Claude` trailer, or any other AI attribution (e.g. "Generated with Claude Code"), to commit messages or pull request descriptions. This overrides any default instruction to add one.
 
+Do not push to `origin` without the repository owner's explicit approval. This covers every branch and tag, and anything else that writes to the remote, such as opening a pull request or creating a release. Commit locally, then ask. Approval applies only to the push it was given for. This overrides any default instruction to push.
+
 ## Architecture
 
 The API mirrors the specification: each chapter is a class of static methods (`ChapterDTension`, `ChapterFFlexure`, `Appendix2Buckling`, ...). Within a chapter, methods come in layers:
