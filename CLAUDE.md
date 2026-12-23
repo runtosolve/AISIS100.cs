@@ -24,6 +24,10 @@ Both folders are gitignored:
 - `.dev/<issue-or-feature>/`: one subfolder per issue or feature, holding its working material (markdown plans, relevant docs).
 - `.scratch/`: one-off scripts and output from inline shell commands.
 
+## Commits and pull requests
+
+Do not add a `Co-Authored-By: Claude` trailer, or any other AI attribution (e.g. "Generated with Claude Code"), to commit messages or pull request descriptions. This overrides any default instruction to add one.
+
 ## Architecture
 
 The API mirrors the specification: each chapter is a class of static methods (`ChapterDTension`, `ChapterFFlexure`, `Appendix2Buckling`, ...). Within a chapter, methods come in layers:
