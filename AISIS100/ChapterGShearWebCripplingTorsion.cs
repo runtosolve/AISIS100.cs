@@ -1,6 +1,6 @@
 // ReSharper disable InconsistentNaming
 
-using System.Collections.Immutable;
+using AISIS100.ChapterG;
 using AISIS100.Entities;
 using AISIS100.Reporting;
 
@@ -8,8 +8,6 @@ namespace AISIS100;
 
 public class ChapterGShearWebCripplingTorsion
 {
-    private static readonly IList<WebCripplingParameters> TableG5__2Data;
-
     public static SafetyResistanceFactors SafetyResistanceFactorsForShear = new()
     {
         ASD = 1.67,
@@ -23,11 +21,6 @@ public class ChapterGShearWebCripplingTorsion
         LRFD = 0.85,
         LSD = 0.80
     };
-
-    static ChapterGShearWebCripplingTorsion()
-    {
-        TableG5__2Data = new ChapterGShearWebCripplingTorsion().InitializeTableG5__2().ToImmutableList();
-    }
 
     public static double EqG2_1__1(double Vy, Output? output = null)
     {
@@ -191,43 +184,94 @@ public class ChapterGShearWebCripplingTorsion
         double t,
         Output? output = null)
     {
-        foreach (var row in TableG5__2Data)
+        if (!WebCripplingTables.TableG5__2.TryGetValue((supportAndFlangeConditions, loadCases), out var row))
         {
-            var sameSupportAndFlangeConditions = row.SupportAndFlangeConditions == supportAndFlangeConditions;
-            var sameLoadCases = row.LoadCases == loadCases;
-
-            if (sameSupportAndFlangeConditions && sameLoadCases)
-            {
-                var RtRatio = R / t;
-                if (RtRatio > row.RtRatio && row.RtRatio != 0)
-                {
-                    throw new Exception($"R/t ratio of {RtRatio} exceeds maximum value of {row.RtRatio} for the selected conditions in Table G5-2.");
-                }
-
-                var C = row.C;
-                var Cr = row.Cr;
-                var Cn = row.Cn;
-                var Ch = row.Ch;
-                var Omegaw = row.Omegaw;
-                var PhiwLrfd = row.PhiwLrfd;
-                var PhiwLsd = row.PhiwLsd;
-
-                output?.AddResult("C", C, "TABLE G5-2");
-                output?.AddResult("Cr", Cr, "TABLE G5-2");
-                output?.AddResult("Cn", Cn, "TABLE G5-2");
-                output?.AddResult("Ch", Ch, "TABLE G5-2");
-                output?.AddResult("Omegaw", Omegaw, "TABLE G5-2");
-                output?.AddResult("PhiwLrfd", PhiwLrfd, "TABLE G5-2");
-                output?.AddResult("PhiwLsd", PhiwLsd, "TABLE G5-2");
-
-                return (C, Cr, Cn, Ch, Omegaw, PhiwLrfd, PhiwLsd);
-            }
+            return (Double.NaN, Double.NaN, Double.NaN, Double.NaN, Double.NaN, Double.NaN, Double.NaN);
         }
 
-        return (Double.NaN, Double.NaN, Double.NaN, Double.NaN, Double.NaN, Double.NaN, Double.NaN);
+        var RtRatio = R / t;
+        if (RtRatio > row.RtRatio && row.RtRatio != 0)
+        {
+            throw new Exception($"R/t ratio of {RtRatio} exceeds maximum value of {row.RtRatio} for the selected conditions in Table G5-2.");
+        }
+
+        row.AddToOutput("TABLE G5-2", output);
+
+        return row.ToTuple();
     }
 
 
+    /// <summary>
+    /// Web crippling coefficients, safety factor and resistance factors for single hat sections, per web (Table G5-4)
+    /// </summary>
+    /// <param name="hatSupportConditions">Whether the hat section is fastened to the support</param>
+    /// <param name="loadCases">Load case. The table does not cover two-flange loading of unfastened hat sections.</param>
+    /// <param name="R">Inside bend radius</param>
+    /// <param name="t">Web thickness</param>
+    /// <param name="output">Optional recorder for the table values</param>
+    /// <exception cref="ArgumentException">The table does not cover the selected conditions, or R/t exceeds its limit</exception>
+    public static (double C, double Cr, double Cn, double Ch, double Omegaw, double PhiwLrfd, double PhiwLsd) TableG5__4(
+        HatSupportConditions hatSupportConditions,
+        LoadCases loadCases,
+        double R,
+        double t,
+        Output? output = null)
+    {
+        if (!WebCripplingTables.TableG5__4.TryGetValue((hatSupportConditions, loadCases), out var row))
+        {
+            throw new ArgumentException($"Table G5-4 does not cover {hatSupportConditions} with {loadCases}.");
+        }
+
+        WebCrippling.CheckLimit("TABLE G5-4", "R/t", R / t, row.RtRatio);
+
+        row.AddToOutput("TABLE G5-4", output);
+
+        return row.ToTuple();
+    }
+
+    /// <summary>
+    /// Available web crippling strength of a single web channel or C-section, per web (Eq. G5-1 with Table G5-2)
+    /// </summary>
+    /// <remarks>
+    /// The result is for one web: multiply by the number of webs at the cross-section for the total strength.
+    /// Of the limits for Table G5-2, only R/t is checked. The limits on h/t, N/t, N/h, theta and section depth,
+    /// and the minimum bearing length of 3/4 in. (19 mm), are the caller's responsibility.
+    /// </remarks>
+    /// <param name="t">Web thickness</param>
+    /// <param name="Fy">Design yield stress</param>
+    /// <param name="theta">Angle between plane of web and plane of bearing surface, in degrees. Table G5-2 requires 90.</param>
+    /// <param name="R">Inside bend radius</param>
+    /// <param name="N">Bearing length, 3/4 in. (19 mm) minimum</param>
+    /// <param name="h">Flat dimension of web measured in plane of web</param>
+    /// <param name="supportAndFlangeConditions">Support fastening and flange stiffening</param>
+    /// <param name="loadCases">Load case</param>
+    /// <param name="designMethod">"ASD", "LRFD" or "LSD"</param>
+    /// <param name="output">Optional recorder for the intermediate values</param>
+    public static double AvailableCSectionWebCripplingStrengthPn(
+        double t,
+        double Fy,
+        double theta,
+        double R,
+        double N,
+        double h,
+        SupportAndFlangeConditions supportAndFlangeConditions,
+        LoadCases loadCases,
+        string designMethod,
+        Output? output = null)
+    {
+        var parameters = TableG5__2(supportAndFlangeConditions, loadCases, R, t, output);
+
+        return WebCrippling.AvailableStrength(parameters, t, Fy, theta, R, N, h, designMethod, output);
+    }
+
+    /// <summary>
+    /// Deprecated. Covers single web channels and C-sections only, despite its general name.
+    /// </summary>
+    /// <remarks>
+    /// Use <see cref="AvailableCSectionWebCripplingStrengthPn"/>, which takes the same arguments and gives the same result,
+    /// or <see cref="AvailableHatWebCripplingStrengthPn"/> for single hat sections.
+    /// </remarks>
+    [Obsolete("Covers channels and C-sections only. Use AvailableCSectionWebCripplingStrengthPn (same arguments and result), or AvailableHatWebCripplingStrengthPn for hat sections.")]
     public static double AvailableWebCripplingStrengthPn(
         double t,
         double Fy,
@@ -240,184 +284,46 @@ public class ChapterGShearWebCripplingTorsion
         string designMethod,
         Output? output = null)
     {
-        var (C, Cr, Cn, Ch, Oemgaw, PhiwLrfd, PhiwLsd) = TableG5__2(supportAndFlangeConditions, loadCases, R, t, output);
-
-        var Pn = EqG5__1(C, t, Fy, theta, Cr, R, Cn, N, Ch, h, output);
-
-        var safetyResistanceFactors = new Dictionary<string, double>
-        {
-            { "ASD", Oemgaw },
-            { "LRFD", PhiwLrfd },
-            { "LSD", PhiwLsd }
-        };
-
-        var aPn = Core.CalculateAvailableStrength(Pn, designMethod, safetyResistanceFactors, output);
-
-        return aPn;
+        return AvailableCSectionWebCripplingStrengthPn(
+            t, Fy, theta, R, N, h, supportAndFlangeConditions, loadCases, designMethod, output);
     }
 
-    private IList<WebCripplingParameters> InitializeTableG5__2()
+    /// <summary>
+    /// Available web crippling strength of a single hat section, per web (Eq. G5-1 with Table G5-4)
+    /// </summary>
+    /// <remarks>
+    /// The result is for one web: multiply by the number of webs at the cross-section for the total strength.
+    /// Webs are taken as perpendicular to the bearing surface (theta = 90 degrees), as Table G5-4 requires.
+    /// The minimum bearing length of 3/4 in. (19 mm) depends on units and is not checked here.
+    /// </remarks>
+    /// <param name="t">Web thickness</param>
+    /// <param name="Fy">Design yield stress</param>
+    /// <param name="R">Inside bend radius</param>
+    /// <param name="N">Bearing length, 3/4 in. (19 mm) minimum</param>
+    /// <param name="h">Flat dimension of web measured in plane of web</param>
+    /// <param name="hatSupportConditions">Whether the hat section is fastened to the support</param>
+    /// <param name="loadCases">Load case. Table G5-4 does not cover two-flange loading of unfastened hat sections.</param>
+    /// <param name="designMethod">"ASD", "LRFD" or "LSD"</param>
+    /// <param name="output">Optional recorder for the intermediate values</param>
+    /// <exception cref="ArgumentException">The section or load case is outside the limits of Table G5-4</exception>
+    public static double AvailableHatWebCripplingStrengthPn(
+        double t,
+        double Fy,
+        double R,
+        double N,
+        double h,
+        HatSupportConditions hatSupportConditions,
+        LoadCases loadCases,
+        string designMethod,
+        Output? output = null)
     {
-        var table = new List<WebCripplingParameters>
-        {
-            new()
-            {
-                SupportAndFlangeConditions = SupportAndFlangeConditions.FastenedToSupport,
-                LoadCases = LoadCases.OneFlangeLoadingOrReactionEnd,
-                C = 4.0,
-                Cr = 0.14,
-                Cn = 0.35,
-                Ch = 0.02,
-                Omegaw = 1.75,
-                PhiwLrfd = 0.85,
-                PhiwLsd = 0.75,
-                RtRatio = 9.0
-            },
-            new()
-            {
-                SupportAndFlangeConditions = SupportAndFlangeConditions.FastenedToSupport,
-                LoadCases = LoadCases.OneFlangeLoadingOrReactionInterior,
-                C = 13.0,
-                Cr = 0.23,
-                Cn = 0.14,
-                Ch = 0.01,
-                Omegaw = 1.65,
-                PhiwLrfd = 0.90,
-                PhiwLsd = 0.80,
-                RtRatio = 5.0
-            },
-            new()
-            {
-                SupportAndFlangeConditions = SupportAndFlangeConditions.FastenedToSupport,
-                LoadCases = LoadCases.TwoFlangeLoadingOrReactionEnd,
-                C = 7.5,
-                Cr = 0.08,
-                Cn = 0.12,
-                Ch = 0.048,
-                Omegaw = 1.75,
-                PhiwLrfd = 0.85,
-                PhiwLsd = 0.75,
-                RtRatio = 12.0
-            },
-            new()
-            {
-                SupportAndFlangeConditions = SupportAndFlangeConditions.FastenedToSupport,
-                LoadCases = LoadCases.TwoFlangeLoadingOrReactionInterior,
-                C = 20.0,
-                Cr = 0.10,
-                Cn = 0.08,
-                Ch = 0.031,
-                Omegaw = 1.75,
-                PhiwLrfd = 0.85,
-                PhiwLsd = 0.75,
-                RtRatio = 12.0
-            },
-            new()
-            {
-                SupportAndFlangeConditions = SupportAndFlangeConditions.UnfastenedStiffenedOrPartiallyStiffenedFlanges,
-                LoadCases = LoadCases.OneFlangeLoadingOrReactionEnd,
-                C = 4.0,
-                Cr = 0.14,
-                Cn = 0.35,
-                Ch = 0.02,
-                Omegaw = 1.85,
-                PhiwLrfd = 0.80,
-                PhiwLsd = 0.70,
-                RtRatio = 0.0
-            },
-            new()
-            {
-                SupportAndFlangeConditions = SupportAndFlangeConditions.UnfastenedStiffenedOrPartiallyStiffenedFlanges,
-                LoadCases = LoadCases.OneFlangeLoadingOrReactionInterior,
-                C = 13.0,
-                Cr = 0.23,
-                Cn = 0.14,
-                Ch = 0.01,
-                Omegaw = 1.65,
-                PhiwLrfd = 0.90,
-                PhiwLsd = 0.80,
-                RtRatio = 5.0
-            },
-            new()
-            {
-                SupportAndFlangeConditions = SupportAndFlangeConditions.UnfastenedStiffenedOrPartiallyStiffenedFlanges,
-                LoadCases = LoadCases.TwoFlangeLoadingOrReactionEnd,
-                C = 13.0,
-                Cr = 0.32,
-                Cn = 0.05,
-                Ch = 0.04,
-                Omegaw = 1.65,
-                PhiwLrfd = 0.90,
-                PhiwLsd = 0.80,
-                RtRatio = 3.0
-            },
-            new()
-            {
-                SupportAndFlangeConditions = SupportAndFlangeConditions.UnfastenedStiffenedOrPartiallyStiffenedFlanges,
-                LoadCases = LoadCases.TwoFlangeLoadingOrReactionInterior,
-                C = 24.0,
-                Cr = 0.52,
-                Cn = 0.15,
-                Ch = 0.001,
-                Omegaw = 1.90,
-                PhiwLrfd = 0.80,
-                PhiwLsd = 0.65,
-                RtRatio = 3.0
-            },
-            new()
-            {
-                SupportAndFlangeConditions = SupportAndFlangeConditions.UnfastenedUnstiffenedFlanges,
-                LoadCases = LoadCases.OneFlangeLoadingOrReactionEnd,
-                C = 4.0,
-                Cr = 0.40,
-                Cn = 0.60,
-                Ch = 0.03,
-                Omegaw = 1.80,
-                PhiwLrfd = 0.85,
-                PhiwLsd = 0.70,
-                RtRatio = 2.0
-            },
-            new()
-            {
-                SupportAndFlangeConditions = SupportAndFlangeConditions.UnfastenedUnstiffenedFlanges,
-                LoadCases = LoadCases.OneFlangeLoadingOrReactionInterior,
-                C = 13.0,
-                Cr = 0.32,
-                Cn = 0.10,
-                Ch = 0.01,
-                Omegaw = 1.80,
-                PhiwLrfd = 0.85,
-                PhiwLsd = 0.70,
-                RtRatio = 1.0
-            },
-            new()
-            {
-                SupportAndFlangeConditions = SupportAndFlangeConditions.UnfastenedUnstiffenedFlanges,
-                LoadCases = LoadCases.TwoFlangeLoadingOrReactionEnd,
-                C = 2.0,
-                Cr = 0.11,
-                Cn = 0.37,
-                Ch = 0.01,
-                Omegaw = 2.00,
-                PhiwLrfd = 0.75,
-                PhiwLsd = 0.65,
-                RtRatio = 1.0
-            },
-            new()
-            {
-                SupportAndFlangeConditions = SupportAndFlangeConditions.UnfastenedUnstiffenedFlanges,
-                LoadCases = LoadCases.TwoFlangeLoadingOrReactionInterior,
-                C = 13.0,
-                Cr = 0.47,
-                Cn = 0.25,
-                Ch = 0.04,
-                Omegaw = 1.90,
-                PhiwLrfd = 0.80,
-                PhiwLsd = 0.65,
-                RtRatio = 1.0
-            }
-        };
-        return table;
+        WebCrippling.CheckLimit("TABLE G5-4", "h/t", h / t, 200.0);
+        WebCrippling.CheckLimit("TABLE G5-4", "N/t", N / t, 200.0);
+        WebCrippling.CheckLimit("TABLE G5-4", "N/h", N / h, 2.0);
+
+        var parameters = TableG5__4(hatSupportConditions, loadCases, R, t, output);
+
+        return WebCrippling.AvailableStrength(parameters, t, Fy, 90.0, R, N, h, designMethod, output);
     }
 
     public enum SupportAndFlangeConditions
@@ -427,25 +333,17 @@ public class ChapterGShearWebCripplingTorsion
         UnfastenedUnstiffenedFlanges,
     }
 
+    public enum HatSupportConditions
+    {
+        FastenedToSupport,
+        Unfastened,
+    }
+
     public enum LoadCases
     {
         OneFlangeLoadingOrReactionEnd,
         OneFlangeLoadingOrReactionInterior,
         TwoFlangeLoadingOrReactionEnd,
         TwoFlangeLoadingOrReactionInterior,
-    }
-
-    private record WebCripplingParameters
-    {
-        public SupportAndFlangeConditions SupportAndFlangeConditions { get; init; }
-        public LoadCases LoadCases { get; init; }
-        public double C { get; init; }
-        public double Cr { get; init; }
-        public double Cn { get; init; }
-        public double Ch { get; init; }
-        public double Omegaw { get; init; }
-        public double PhiwLrfd { get; init; }
-        public double PhiwLsd { get; init; }
-        public double RtRatio { get; init; }
     }
 }
