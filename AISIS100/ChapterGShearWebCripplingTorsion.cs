@@ -6,8 +6,17 @@ using AISIS100.Reporting;
 
 namespace AISIS100;
 
+/// <summary>
+/// Chapter G: Members in Shear, Web Crippling, and Torsion
+/// </summary>
+/// <remarks>
+/// Units are the caller's responsibility and must be consistent.
+/// </remarks>
 public class ChapterGShearWebCripplingTorsion
 {
+    /// <summary>
+    /// Safety and resistance factors for shear strength (Section G2)
+    /// </summary>
     public static SafetyResistanceFactors SafetyResistanceFactorsForShear = new()
     {
         ASD = 1.67,
@@ -15,6 +24,9 @@ public class ChapterGShearWebCripplingTorsion
         LSD = 0.75,
     };
 
+    /// <summary>
+    /// Safety and resistance factors for compact bearing stiffeners (Section G7.1)
+    /// </summary>
     public static SafetyResistanceFactors SafetyResistanceFactorsForBearingStiffeners = new()
     {
         ASD = 2.0,
@@ -22,6 +34,15 @@ public class ChapterGShearWebCripplingTorsion
         LSD = 0.80
     };
 
+    /// <summary>
+    /// Nominal shear strength of a web without transverse stiffeners, governed by yielding (Eq. G2.1-1)
+    /// </summary>
+    /// <remarks>
+    /// Applies when the slenderness factor Lambdav is at most 0.587.
+    /// </remarks>
+    /// <param name="Vy">Yield shear force of cross-section</param>
+    /// <param name="output">Optional recorder for the result and its equation reference</param>
+    /// <returns>Nominal shear strength Vn</returns>
     public static double EqG2_1__1(double Vy, Output? output = null)
     {
         var Vn = Vy;
@@ -30,6 +51,16 @@ public class ChapterGShearWebCripplingTorsion
     }
 
 
+    /// <summary>
+    /// Nominal shear strength of a web without transverse stiffeners, governed by buckling (Eq. G2.1-2)
+    /// </summary>
+    /// <remarks>
+    /// Applies when the slenderness factor Lambdav is greater than 0.587.
+    /// </remarks>
+    /// <param name="Vcr">Shear buckling force</param>
+    /// <param name="Vy">Yield shear force of cross-section</param>
+    /// <param name="output">Optional recorder for the result and its equation reference</param>
+    /// <returns>Nominal shear strength Vn</returns>
     public static double EqG2_1__2(double Vcr, double Vy, Output? output = null)
     {
         var Vn = (1 - 0.25 * Math.Pow(Vcr / Vy, 0.65)) * Math.Pow((Vcr / Vy), 0.65) * Vy;
@@ -38,6 +69,13 @@ public class ChapterGShearWebCripplingTorsion
     }
 
 
+    /// <summary>
+    /// Slenderness factor for shear (Eq. G2.1-3)
+    /// </summary>
+    /// <param name="Vy">Yield shear force of cross-section</param>
+    /// <param name="Vcr">Shear buckling force</param>
+    /// <param name="output">Optional recorder for the result and its equation reference</param>
+    /// <returns>Slenderness factor Lambdav</returns>
     public static double EqG2_1__3(double Vy, double Vcr, Output? output = null)
     {
         var Lambdav = Math.Sqrt(Vy / Vcr);
@@ -45,6 +83,13 @@ public class ChapterGShearWebCripplingTorsion
         return Lambdav;
     }
 
+    /// <summary>
+    /// Yield shear force of cross-section (Eq. G2.1-4)
+    /// </summary>
+    /// <param name="Aw">Area of web</param>
+    /// <param name="Fy">Design yield stress</param>
+    /// <param name="output">Optional recorder for the result and its equation reference</param>
+    /// <returns>Yield shear force Vy</returns>
     public static double EqG2_1__4(double Aw, double Fy, Output? output = null)
     {
         var Vy = 0.6 * Aw * Fy;
@@ -52,6 +97,13 @@ public class ChapterGShearWebCripplingTorsion
         return Vy;
     }
 
+    /// <summary>
+    /// Area of web (Eq. G2.1-5)
+    /// </summary>
+    /// <param name="h">Depth of flat portion of web measured along plane of web</param>
+    /// <param name="t">Web thickness</param>
+    /// <param name="output">Optional recorder for the result and its equation reference</param>
+    /// <returns>Area of web Aw</returns>
     public static double EqG2_1__5(double h, double t, Output? output = null)
     {
         var Aw = h * t;
@@ -59,6 +111,21 @@ public class ChapterGShearWebCripplingTorsion
         return Aw;
     }
 
+    /// <summary>
+    /// Nominal shear strength of a flexural member without holes or transverse stiffeners in the web (Section G2.1)
+    /// </summary>
+    /// <remarks>
+    /// Selects Eq. G2.1-1 or Eq. G2.1-2 from the slenderness factor. The shear buckling force is that of the flat web alone (Section G2.3).
+    /// </remarks>
+    /// <param name="Aw">Area of web</param>
+    /// <param name="Fy">Design yield stress</param>
+    /// <param name="E">Modulus of elasticity of steel</param>
+    /// <param name="kv">Shear buckling coefficient, determined in accordance with Section G2.3</param>
+    /// <param name="mu">Poisson's ratio of steel (0.30)</param>
+    /// <param name="h">Depth of flat portion of web measured along plane of web</param>
+    /// <param name="t">Web thickness</param>
+    /// <param name="output">Optional recorder for the intermediate values</param>
+    /// <returns>Nominal shear strength Vn</returns>
     public static double ShearStrengthVn(double Aw, double Fy, double E, double kv, double mu, double h, double t, Output? output = null)
     {
         var Vy = EqG2_1__4(Aw, Fy);
@@ -86,6 +153,16 @@ public class ChapterGShearWebCripplingTorsion
         return Vn;
     }
 
+    /// <summary>
+    /// Available shear strength (Section G2)
+    /// </summary>
+    /// <remarks>
+    /// Uses <see cref="SafetyResistanceFactorsForShear"/>.
+    /// </remarks>
+    /// <param name="Vn">Nominal shear strength</param>
+    /// <param name="designMethod">"ASD", "LRFD" or "LSD"</param>
+    /// <param name="output">Optional recorder for the result and its equation reference</param>
+    /// <returns>Available shear strength, or NaN if <paramref name="designMethod"/> is not recognized</returns>
     public static double AvailableShearStrengthVn(double Vn, string designMethod, Output? output = null)
     {
         var safetyResistanceFactors = SafetyResistanceFactorsForShear.ToDictionary();
@@ -94,6 +171,13 @@ public class ChapterGShearWebCripplingTorsion
         return aVn;
     }
 
+    /// <summary>
+    /// Shear buckling force of a web (Eq. G2.3-1)
+    /// </summary>
+    /// <param name="Aw">Area of web</param>
+    /// <param name="Fcr">Elastic shear buckling stress</param>
+    /// <param name="output">Optional recorder for the result and its equation reference</param>
+    /// <returns>Shear buckling force Vcr</returns>
     public static double EqG2_3__1(double Aw, double Fcr, Output? output = null)
     {
         var Vcr = Aw * Fcr;
@@ -101,6 +185,16 @@ public class ChapterGShearWebCripplingTorsion
         return Vcr;
     }
 
+    /// <summary>
+    /// Elastic shear buckling stress of a web (Eq. G2.3-2)
+    /// </summary>
+    /// <param name="E">Modulus of elasticity of steel</param>
+    /// <param name="kv">Shear buckling coefficient, determined in accordance with Section G2.3</param>
+    /// <param name="mu">Poisson's ratio of steel (0.30)</param>
+    /// <param name="h">Depth of flat portion of web measured along plane of web</param>
+    /// <param name="t">Web thickness</param>
+    /// <param name="output">Optional recorder for the result and its equation reference</param>
+    /// <returns>Elastic shear buckling stress Fcr</returns>
     public static double EqG2_3__2(double E, double kv, double mu, double h, double t, Output? output = null)
     {
         var Fcr = (Math.Pow(Math.PI, 2.0) * E * kv) / (12 * (1 - Math.Pow(mu, 2.0)) * Math.Pow(h / t, 2.0));
@@ -108,6 +202,24 @@ public class ChapterGShearWebCripplingTorsion
         return Fcr;
     }
 
+    /// <summary>
+    /// Nominal web crippling strength of a web without holes, per web (Eq. G5-1)
+    /// </summary>
+    /// <remarks>
+    /// The result is for one web: multiply by the number of webs at the cross-section for the total strength.
+    /// </remarks>
+    /// <param name="C">Coefficient from Tables G5-1 to G5-5</param>
+    /// <param name="t">Web thickness</param>
+    /// <param name="Fy">Design yield stress</param>
+    /// <param name="theta">Angle between plane of web and plane of bearing surface, in degrees (45 to 90)</param>
+    /// <param name="Cr">Inside bend radius coefficient from Tables G5-1 to G5-5</param>
+    /// <param name="R">Inside bend radius</param>
+    /// <param name="Cn">Bearing length coefficient from Tables G5-1 to G5-5</param>
+    /// <param name="N">Bearing length, 3/4 in. (19 mm) minimum</param>
+    /// <param name="Ch">Web slenderness coefficient from Tables G5-1 to G5-5</param>
+    /// <param name="h">Flat dimension of web measured in plane of web</param>
+    /// <param name="output">Optional recorder for the result and its equation reference</param>
+    /// <returns>Nominal web crippling strength Pn, per web</returns>
     public static double EqG5__1(
         double C,
         double t,
@@ -128,6 +240,16 @@ public class ChapterGShearWebCripplingTorsion
         return Pn;
     }
 
+    /// <summary>
+    /// Nominal strength of a compact bearing stiffener, governed by yielding of the web and stiffener area (Eq. G7.1-1)
+    /// </summary>
+    /// <remarks>
+    /// Section G7.1 takes the smaller of this value and the axial strength from Section E3.1 with Ae replaced by Ab.
+    /// </remarks>
+    /// <param name="Fwy">Lower value of the yield stress of the beam web and that of the stiffener section</param>
+    /// <param name="Ac">Bearing area: web area plus stiffener area (Eq. G7.1-2 or G7.1-3)</param>
+    /// <param name="output">Optional recorder for the result and its equation reference</param>
+    /// <returns>Nominal strength Pn of bearing stiffener</returns>
     public static double EqG7_1__1(double Fwy, double Ac, Output? output = null)
     {
         var Pn = Fwy * Ac;
@@ -135,6 +257,13 @@ public class ChapterGShearWebCripplingTorsion
         return Pn;
     }
 
+    /// <summary>
+    /// Area Ac of web and stiffener used with the yield stress in Eq. G7.1-1, for a bearing stiffener at an interior support or under a concentrated load (Eq. G7.1-2)
+    /// </summary>
+    /// <param name="t">Base steel thickness of beam web</param>
+    /// <param name="As">Cross-sectional area of bearing stiffener</param>
+    /// <param name="output">Optional recorder for the result and its equation reference</param>
+    /// <returns>Area Ac</returns>
     public static double EqG7_1__2(double t, double As, Output? output = null)
     {
         var Ac = 18 * t * t + As;
@@ -142,6 +271,16 @@ public class ChapterGShearWebCripplingTorsion
         return Ac;
     }
 
+    /// <summary>
+    /// Area Ac of web and stiffener used with the yield stress in Eq. G7.1-1, for a bearing stiffener at an end support (Eq. G7.1-3)
+    /// </summary>
+    /// <remarks>
+    /// The specification gives 10t<sup>2</sup> + As. This method currently computes 18t<sup>2</sup> + As, which overestimates the area.
+    /// </remarks>
+    /// <param name="t">Base steel thickness of beam web</param>
+    /// <param name="As">Cross-sectional area of bearing stiffener</param>
+    /// <param name="output">Optional recorder for the result and its equation reference</param>
+    /// <returns>Area Ac</returns>
     public static double EqG7_1__3(double t, double As, Output? output = null)
     {
         var Ac = 18 * t * t + As;
@@ -149,6 +288,14 @@ public class ChapterGShearWebCripplingTorsion
         return Ac;
     }
 
+    /// <summary>
+    /// Area Ab of web and stiffener used in place of Ae when evaluating Section E3.1, for a bearing stiffener at an interior support or under a concentrated load (Eq. G7.1-4)
+    /// </summary>
+    /// <param name="t">Base steel thickness of beam web</param>
+    /// <param name="b1">Effective width of web (Eq. G7.1-6)</param>
+    /// <param name="As">Cross-sectional area of bearing stiffener</param>
+    /// <param name="output">Optional recorder for the result and its equation reference</param>
+    /// <returns>Area Ab</returns>
     public static double EqG7_1__4(double t, double b1, double As, Output? output = null)
     {
         var Ab = b1 * t + As;
@@ -156,6 +303,14 @@ public class ChapterGShearWebCripplingTorsion
         return Ab;
     }
 
+    /// <summary>
+    /// Area Ab of web and stiffener used in place of Ae when evaluating Section E3.1, for a bearing stiffener at an end support (Eq. G7.1-5)
+    /// </summary>
+    /// <param name="t">Base steel thickness of beam web</param>
+    /// <param name="b2">Effective width of web (Eq. G7.1-7)</param>
+    /// <param name="As">Cross-sectional area of bearing stiffener</param>
+    /// <param name="output">Optional recorder for the result and its equation reference</param>
+    /// <returns>Area Ab</returns>
     public static double EqG7_1__5(double t, double b2, double As, Output? output = null)
     {
         var Ab = b2 * t + As;
@@ -163,6 +318,16 @@ public class ChapterGShearWebCripplingTorsion
         return Ab;
     }
 
+    /// <summary>
+    /// Effective width b1, for a bearing stiffener at an interior support or under a concentrated load (Eq. G7.1-6)
+    /// </summary>
+    /// <remarks>
+    /// Limited to 25t.
+    /// </remarks>
+    /// <param name="t">Base steel thickness of beam web</param>
+    /// <param name="Lst">Length of bearing stiffener</param>
+    /// <param name="output">Optional recorder for the result and its equation reference</param>
+    /// <returns>Effective width b1</returns>
     public static double EqG7_1__6(double t, double Lst, Output? output = null)
     {
         var b1 = Math.Min(25 * t * (0.0024 * Lst / t + 0.72), 25 * t);
@@ -170,6 +335,16 @@ public class ChapterGShearWebCripplingTorsion
         return b1;
     }
 
+    /// <summary>
+    /// Effective width b2, for a bearing stiffener at an end support (Eq. G7.1-7)
+    /// </summary>
+    /// <remarks>
+    /// Limited to 12t.
+    /// </remarks>
+    /// <param name="t">Base steel thickness of beam web</param>
+    /// <param name="Lst">Length of bearing stiffener</param>
+    /// <param name="output">Optional recorder for the result and its equation reference</param>
+    /// <returns>Effective width b2</returns>
     public static double EqG7_1__7(double t, double Lst, Output? output = null)
     {
         var b2 = Math.Min(12 * t * (0.0044 * Lst / t + 0.83), 12 * t);
@@ -185,6 +360,7 @@ public class ChapterGShearWebCripplingTorsion
     /// <param name="R">Inside bend radius</param>
     /// <param name="t">Web thickness</param>
     /// <param name="output">Optional recorder for the table values</param>
+    /// <returns>Coefficients C, Cr, Cn and Ch, safety factor Omegaw (ASD), and resistance factors PhiwLrfd (LRFD) and PhiwLsd (LSD)</returns>
     /// <exception cref="ArgumentException">The table does not cover the selected conditions, or R/t exceeds its limit</exception>
     public static (double C, double Cr, double Cn, double Ch, double Omegaw, double PhiwLrfd, double PhiwLsd) TableG5__1(
         SupportAndFlangeConditions supportAndFlangeConditions,
@@ -196,6 +372,19 @@ public class ChapterGShearWebCripplingTorsion
         return WebCrippling.LookUp(WebCripplingTables.TableG5__1, "TABLE G5-1", supportAndFlangeConditions, loadCases, R, t, output);
     }
 
+    /// <summary>
+    /// Web crippling coefficients, safety factor and resistance factors for single web channels and C-sections, per web (Table G5-2)
+    /// </summary>
+    /// <remarks>
+    /// The R/t limit of 5 for unfastened sections with stiffened or partially stiffened flanges under end one-flange loading is not enforced.
+    /// </remarks>
+    /// <param name="supportAndFlangeConditions">Support fastening and flange stiffening</param>
+    /// <param name="loadCases">Load case</param>
+    /// <param name="R">Inside bend radius</param>
+    /// <param name="t">Web thickness</param>
+    /// <param name="output">Optional recorder for the table values</param>
+    /// <returns>Coefficients C, Cr, Cn and Ch, safety factor Omegaw (ASD), and resistance factors PhiwLrfd (LRFD) and PhiwLsd (LSD). All are NaN if the table has no matching row.</returns>
+    /// <exception cref="Exception">R/t exceeds its limit</exception>
     public static (double C, double Cr, double Cn, double Ch, double Omegaw, double PhiwLrfd, double PhiwLsd) TableG5__2(
         SupportAndFlangeConditions supportAndFlangeConditions,
         LoadCases loadCases,
@@ -227,6 +416,7 @@ public class ChapterGShearWebCripplingTorsion
     /// <param name="R">Inside bend radius</param>
     /// <param name="t">Web thickness</param>
     /// <param name="output">Optional recorder for the table values</param>
+    /// <returns>Coefficients C, Cr, Cn and Ch, safety factor Omegaw (ASD), and resistance factors PhiwLrfd (LRFD) and PhiwLsd (LSD)</returns>
     /// <exception cref="ArgumentException">The table does not cover the selected conditions, or R/t exceeds its limit</exception>
     public static (double C, double Cr, double Cn, double Ch, double Omegaw, double PhiwLrfd, double PhiwLsd) TableG5__3(
         SupportAndFlangeConditions supportAndFlangeConditions,
@@ -246,6 +436,7 @@ public class ChapterGShearWebCripplingTorsion
     /// <param name="R">Inside bend radius</param>
     /// <param name="t">Web thickness</param>
     /// <param name="output">Optional recorder for the table values</param>
+    /// <returns>Coefficients C, Cr, Cn and Ch, safety factor Omegaw (ASD), and resistance factors PhiwLrfd (LRFD) and PhiwLsd (LSD)</returns>
     /// <exception cref="ArgumentException">The table does not cover the selected conditions, or R/t exceeds its limit</exception>
     public static (double C, double Cr, double Cn, double Ch, double Omegaw, double PhiwLrfd, double PhiwLsd) TableG5__4(
         SupportConditions supportConditions,
@@ -265,6 +456,7 @@ public class ChapterGShearWebCripplingTorsion
     /// <param name="R">Inside bend radius</param>
     /// <param name="t">Web thickness</param>
     /// <param name="output">Optional recorder for the table values</param>
+    /// <returns>Coefficients C, Cr, Cn and Ch, safety factor Omegaw (ASD), and resistance factors PhiwLrfd (LRFD) and PhiwLsd (LSD)</returns>
     /// <exception cref="ArgumentException">The table does not cover the selected conditions, or R/t exceeds its limit</exception>
     public static (double C, double Cr, double Cn, double Ch, double Omegaw, double PhiwLrfd, double PhiwLsd) TableG5__5(
         SupportConditions supportConditions,
@@ -283,6 +475,18 @@ public class ChapterGShearWebCripplingTorsion
     /// Use <see cref="AvailableCSectionWebCripplingStrengthPn"/>, which takes the same arguments and gives the same result,
     /// or the method named for the section type in question.
     /// </remarks>
+    /// <param name="t">Web thickness</param>
+    /// <param name="Fy">Design yield stress</param>
+    /// <param name="theta">Angle between plane of web and plane of bearing surface, in degrees. Table G5-2 requires 90.</param>
+    /// <param name="R">Inside bend radius</param>
+    /// <param name="N">Bearing length, 3/4 in. (19 mm) minimum</param>
+    /// <param name="h">Flat dimension of web measured in plane of web</param>
+    /// <param name="supportAndFlangeConditions">Support fastening and flange stiffening</param>
+    /// <param name="loadCases">Load case</param>
+    /// <param name="designMethod">"ASD", "LRFD" or "LSD"</param>
+    /// <param name="output">Optional recorder for the intermediate values</param>
+    /// <returns>Available web crippling strength per web, or NaN if <paramref name="designMethod"/> is not recognized</returns>
+    /// <exception cref="Exception">R/t exceeds the limit in Table G5-2</exception>
     [Obsolete("Covers channels and C-sections only. Use AvailableCSectionWebCripplingStrengthPn (same arguments and result), or the method named for your section type.")]
     public static double AvailableWebCripplingStrengthPn(
         double t,
@@ -318,6 +522,8 @@ public class ChapterGShearWebCripplingTorsion
     /// <param name="loadCases">Load case</param>
     /// <param name="designMethod">"ASD", "LRFD" or "LSD"</param>
     /// <param name="output">Optional recorder for the intermediate values</param>
+    /// <returns>Available web crippling strength per web, or NaN if <paramref name="designMethod"/> is not recognized</returns>
+    /// <exception cref="Exception">R/t exceeds the limit in Table G5-2</exception>
     public static double AvailableCSectionWebCripplingStrengthPn(
         double t,
         double Fy,
@@ -352,6 +558,7 @@ public class ChapterGShearWebCripplingTorsion
     /// <param name="loadCases">Load case. Table G5-1 covers two-flange loading only for unfastened sections with stiffened or partially stiffened flanges.</param>
     /// <param name="designMethod">"ASD", "LRFD" or "LSD"</param>
     /// <param name="output">Optional recorder for the intermediate values</param>
+    /// <returns>Available web crippling strength per web, or NaN if <paramref name="designMethod"/> is not recognized</returns>
     /// <exception cref="ArgumentException">The section or load case is outside the limits of Table G5-1</exception>
     public static double AvailableBuiltUpSectionWebCripplingStrengthPn(
         double t,
@@ -390,6 +597,7 @@ public class ChapterGShearWebCripplingTorsion
     /// <param name="loadCases">Load case</param>
     /// <param name="designMethod">"ASD", "LRFD" or "LSD"</param>
     /// <param name="output">Optional recorder for the intermediate values</param>
+    /// <returns>Available web crippling strength per web, or NaN if <paramref name="designMethod"/> is not recognized</returns>
     /// <exception cref="ArgumentException">The section or load case is outside the limits of Table G5-3</exception>
     public static double AvailableZSectionWebCripplingStrengthPn(
         double t,
@@ -426,6 +634,7 @@ public class ChapterGShearWebCripplingTorsion
     /// <param name="loadCases">Load case. Table G5-4 does not cover two-flange loading of unfastened hat sections.</param>
     /// <param name="designMethod">"ASD", "LRFD" or "LSD"</param>
     /// <param name="output">Optional recorder for the intermediate values</param>
+    /// <returns>Available web crippling strength per web, or NaN if <paramref name="designMethod"/> is not recognized</returns>
     /// <exception cref="ArgumentException">The section or load case is outside the limits of Table G5-4</exception>
     public static double AvailableHatWebCripplingStrengthPn(
         double t,
@@ -463,6 +672,7 @@ public class ChapterGShearWebCripplingTorsion
     /// <param name="loadCases">Load case</param>
     /// <param name="designMethod">"ASD", "LRFD" or "LSD"</param>
     /// <param name="output">Optional recorder for the intermediate values</param>
+    /// <returns>Available web crippling strength per web, or NaN if <paramref name="designMethod"/> is not recognized</returns>
     /// <exception cref="ArgumentException">The section or load case is outside the limits of Table G5-5</exception>
     public static double AvailableMultiWebDeckWebCripplingStrengthPn(
         double t,
@@ -488,24 +698,64 @@ public class ChapterGShearWebCripplingTorsion
         return WebCrippling.AvailableStrength(parameters, t, Fy, theta, R, N, h, designMethod, output);
     }
 
+    /// <summary>
+    /// Support fastening and flange stiffening, for built-up sections, C-sections and Z-sections (Tables G5-1 to G5-3)
+    /// </summary>
     public enum SupportAndFlangeConditions
     {
+        /// <summary>
+        /// Fastened to support, with stiffened or partially stiffened flanges
+        /// </summary>
         FastenedToSupport,
+        /// <summary>
+        /// Unfastened, with stiffened or partially stiffened flanges
+        /// </summary>
         UnfastenedStiffenedOrPartiallyStiffenedFlanges,
+        /// <summary>
+        /// Unfastened, with unstiffened flanges
+        /// </summary>
         UnfastenedUnstiffenedFlanges,
     }
 
+    /// <summary>
+    /// Support fastening, for single hat sections and multi-web deck sections (Tables G5-4 and G5-5)
+    /// </summary>
     public enum SupportConditions
     {
+        /// <summary>
+        /// Fastened to support
+        /// </summary>
         FastenedToSupport,
+        /// <summary>
+        /// Not fastened to support
+        /// </summary>
         Unfastened,
     }
 
+    /// <summary>
+    /// Web crippling load cases (Section G5)
+    /// </summary>
+    /// <remarks>
+    /// One-flange or two-flange depends on the clear distance between the bearing edges of adjacent opposite concentrated loads or reactions.
+    /// End or interior depends on the distance from the edge of the bearing to the end of the member.
+    /// </remarks>
     public enum LoadCases
     {
+        /// <summary>
+        /// One-flange loading or reaction (clear distance of at least 1.5h) at the end of the member (at most 1.5h from its end)
+        /// </summary>
         OneFlangeLoadingOrReactionEnd,
+        /// <summary>
+        /// One-flange loading or reaction (clear distance of at least 1.5h) at the interior of the member (more than 1.5h from its end)
+        /// </summary>
         OneFlangeLoadingOrReactionInterior,
+        /// <summary>
+        /// Two-flange loading or reaction (clear distance less than 1.5h) at the end of the member (at most 1.5h from its end)
+        /// </summary>
         TwoFlangeLoadingOrReactionEnd,
+        /// <summary>
+        /// Two-flange loading or reaction (clear distance less than 1.5h) at the interior of the member (more than 1.5h from its end)
+        /// </summary>
         TwoFlangeLoadingOrReactionInterior,
     }
 }
