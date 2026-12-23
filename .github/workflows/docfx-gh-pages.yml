@@ -1,5 +1,5 @@
 # Your GitHub workflow file under .github/workflows/
-# Trigger the action on push to main
+# Trigger the action on push to main, and after a release is published to NuGet
 name: Generate and publish docs
 
 on:
@@ -12,6 +12,11 @@ on:
       - toc.yml
       - docfx.json
       - .github/workflows/docfx-gh-pages.yml
+  # Not `release`: that runs on the tag, and the github-pages environment only allows deployments from main.
+  # `workflow_run` runs on main. The name must match the one in nuget-publish.yml.
+  workflow_run:
+    workflows: ["Publish .NET Package"]
+    types: [completed]
   workflow_dispatch:
 
 # Sets permissions of the GITHUB_TOKEN to allow deployment to GitHub Pages
@@ -28,6 +33,7 @@ concurrency:
   
 jobs:
   publish-docs:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}

@@ -68,5 +68,5 @@ NUnit, one file per chapter, with tests named `<Method>_IsCorrect`. They compare
 ## Releasing
 
 - **NuGet:** bump `<Version>` in `AISIS100/AISIS100.csproj`, then create a GitHub release with a matching tag. The workflow takes the package version from the tag (leading `v` stripped), not from the csproj. Editing a published release also triggers it.
-- **Docs:** DocFX publishes to GitHub Pages on pushes to `main` that touch `index.md`, `toc.yml`, `docfx.json` or the docs workflow. Source changes alone do not republish the API reference; run the workflow manually. (`PUBLISH.md` says a csproj version change triggers it, but the workflow's path filter does not include that file.)
+- **Docs:** DocFX publishes `main` to GitHub Pages after the NuGet workflow succeeds, so a release also updates the docs. It also runs on pushes to `main` that touch `index.md`, `toc.yml`, `docfx.json` or the docs workflow. Source changes alone do not republish the API reference until the next release; run the workflow manually to do it sooner.
 - The NuGet package's readme is `AISIS100/Docs/README.md`, not the root `README.md`.
